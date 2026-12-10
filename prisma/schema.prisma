@@ -1,0 +1,53 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+model Member {
+  id              String       @id @default(uuid()) @db.Uuid
+  memberCode      String?      @unique @map("member_code")
+  lineUserId      String?      @unique @map("line_user_id")
+  phone           String?      @unique
+  phoneVerifiedAt DateTime?    @map("phone_verified_at")
+  name            String
+  birthDate       DateTime?    @db.Date @map("birth_date")
+  homeBranchCode  String?      @map("home_branch_code")
+  currentPoints   Int          @default(0) @map("current_points")
+  totalSpend      Decimal      @default(0) @db.Decimal(12, 2) @map("total_spend")
+  status          MemberStatus @default(ACTIVE)
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  @@map("members")
+}
+
+enum OtpPurpose {
+  PHONE_REGISTRATION
+  PHONE_LINK
+}
+
+model OtpChallenge {
+  id         String      @id @default(uuid()) @db.Uuid
+  phone      String
+  purpose    OtpPurpose
+  codeHash   String      @map("code_hash")
+  expiresAt  DateTime    @map("expires_at")
+  attempts   Int         @default(0)
+  verifiedAt DateTime?   @map("verified_at")
+  consumedAt DateTime?   @map("consumed_at")
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  @@index([phone, purpose, createdAt])
+  @@map("otp_challenges")
+}
