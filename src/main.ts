@@ -8,10 +8,19 @@ import { AppModule } from './app.module.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  const allowedOrigins = [
-    'http://localhost:3000',
-    'https://member-app-five-pied.vercel.app',
-  ];
+  const extraOrigins = (process.env.CORS_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  const allowedOrigins = Array.from(
+    new Set([
+      'http://localhost:3000',
+      'http://localhost:3002',
+      'https://member-app-five-pied.vercel.app',
+      ...extraOrigins,
+    ]),
+  );
 
   app.enableCors({
     origin: allowedOrigins,
@@ -34,6 +43,11 @@ async function bootstrap() {
     .setDescription('API documentation for Retail Member Platform')
     .setVersion('1.0')
     .addTag('Members', 'Member management endpoints')
+    .addTag('Public CMS', 'Public Retail Website & LINE MINI App content')
+    .addTag('Admin - Banners', 'WMS Admin banner management')
+    .addTag('Admin - Promotions', 'WMS Admin promotion management')
+    .addTag('Admin - Coupons', 'WMS Admin coupon management')
+    .addTag('Admin - Mission Displays', 'WMS Admin POS mission display overlays')
     .addBearerAuth(
       {
         type: 'http',

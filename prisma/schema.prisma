@@ -51,3 +51,144 @@ model OtpChallenge {
   @@index([phone, purpose, createdAt])
   @@map("otp_challenges")
 }
+
+enum CmsChannel {
+  RETAIL
+  MINIAPP
+  BOTH
+}
+
+enum CmsBannerSlot {
+  HERO
+  PROMO_STRIP
+  POPUP
+  TICKER
+}
+
+enum CouponDiscountType {
+  FIXED_AMOUNT
+  PERCENT
+  FREE_ITEM
+}
+
+enum CouponTriggerType {
+  MANUAL_CLAIM
+  BIRTHDAY
+  WELCOME
+  POINT_REDEEM
+}
+
+enum MissionDisplayCategory {
+  SHOPPING
+  FRESH
+  COFFEE
+  INVITE
+}
+
+model CmsBanner {
+  id              String        @id @default(uuid()) @db.Uuid
+  title           String
+  subtitle        String?
+  channel         CmsChannel    @default(BOTH)
+  slot            CmsBannerSlot @default(HERO)
+  desktopImageUrl String        @map("desktop_image_url")
+  mobileImageUrl  String?       @map("mobile_image_url")
+  linkUrl         String?       @map("link_url")
+  sortOrder       Int           @default(0) @map("sort_order")
+  startAt         DateTime?     @map("start_at")
+  endAt           DateTime?     @map("end_at")
+  isActive        Boolean       @default(true) @map("is_active")
+  createdBy       String?       @map("created_by")
+  updatedBy       String?       @map("updated_by")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([channel, slot, isActive, sortOrder])
+  @@map("cms_banners")
+}
+
+model CmsPromotion {
+  id          String     @id @default(uuid()) @db.Uuid
+  slug        String     @unique
+  title       String
+  summary     String?
+  description String?
+  imageUrl    String     @map("image_url")
+  badge       String?
+  channel     CmsChannel @default(BOTH)
+  branchCodes String[]   @default([]) @map("branch_codes")
+  startAt     DateTime?  @map("start_at")
+  endAt       DateTime?  @map("end_at")
+  sortOrder   Int        @default(0) @map("sort_order")
+  isFeatured  Boolean    @default(false) @map("is_featured")
+  isActive    Boolean    @default(true) @map("is_active")
+  createdBy   String?    @map("created_by")
+  updatedBy   String?    @map("updated_by")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  @@index([channel, isActive, isFeatured, sortOrder])
+  @@map("cms_promotions")
+}
+
+model Coupon {
+  id             String             @id @default(uuid()) @db.Uuid
+  code           String             @unique
+  posPromoCode   String?            @map("pos_promo_code")
+  title          String
+  description    String?
+  imageUrl       String?            @map("image_url")
+  discountType   CouponDiscountType @default(FIXED_AMOUNT) @map("discount_type")
+  discountValue  Decimal            @default(0) @db.Decimal(10, 2) @map("discount_value")
+  minSpend       Decimal            @default(0) @db.Decimal(10, 2) @map("min_spend")
+  pointsCost     Int                @default(0) @map("points_cost")
+  totalQuota     Int?               @map("total_quota")
+  claimedCount   Int                @default(0) @map("claimed_count")
+  perMemberLimit Int                @default(1) @map("per_member_limit")
+  triggerType    CouponTriggerType  @default(MANUAL_CLAIM) @map("trigger_type")
+  branchCodes    String[]           @default([]) @map("branch_codes")
+  startAt        DateTime?          @map("start_at")
+  endAt          DateTime?          @map("end_at")
+  isActive       Boolean            @default(true) @map("is_active")
+  createdBy      String?            @map("created_by")
+  updatedBy      String?            @map("updated_by")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  @@index([isActive, triggerType, startAt, endAt])
+  @@map("coupons")
+}
+
+model MemberMissionDisplay {
+  id           String                 @id @default(uuid()) @db.Uuid
+  posMissionId Int                    @unique @map("pos_mission_id")
+  displayTitle String                 @map("display_title")
+  description  String?
+  rewardLabel  String                 @map("reward_label")
+  category     MissionDisplayCategory @default(SHOPPING)
+  imageUrl     String?                @map("image_url")
+  sortOrder    Int                    @default(0) @map("sort_order")
+  isActive     Boolean                @default(true) @map("is_active")
+  updatedBy    String?                @map("updated_by")
+  createdAt    DateTime               @default(now()) @map("created_at")
+  updatedAt    DateTime               @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("member_mission_displays")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  staffId    String?  @map("staff_id")
+  staffName  String?  @map("staff_name")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId, createdAt])
+  @@map("admin_audit_logs")
+}
