@@ -165,6 +165,9 @@ model MemberMissionDisplay {
   displayTitle String                 @map("display_title")
   description  String?
   rewardLabel  String                 @map("reward_label")
+  targetCount  Int                    @default(1) @map("target_count")
+  unitLabel    String                 @default("ชิ้น") @map("unit_label")
+  demoCurrent  Int                    @default(0) @map("demo_current")
   category     MissionDisplayCategory @default(SHOPPING)
   imageUrl     String?                @map("image_url")
   sortOrder    Int                    @default(0) @map("sort_order")
@@ -175,6 +178,30 @@ model MemberMissionDisplay {
 
   @@index([isActive, sortOrder])
   @@map("member_mission_displays")
+}
+
+model MemberRewardDisplay {
+  id            String    @id @default(uuid()) @db.Uuid
+  posItemCode   String    @unique @map("pos_item_code")
+  title         String
+  description   String?
+  tag           String?
+  imageUrl      String    @map("image_url")
+  pointsCost    Int       @default(100) @map("points_cost")
+  stockQty      Int?      @map("stock_qty")
+  redeemedCount Int       @default(0) @map("redeemed_count")
+  branchCodes   String[]  @default([]) @map("branch_codes")
+  startAt       DateTime? @map("start_at")
+  endAt         DateTime? @map("end_at")
+  sortOrder     Int       @default(0) @map("sort_order")
+  isActive      Boolean   @default(true) @map("is_active")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("member_reward_displays")
 }
 
 model AdminAuditLog {

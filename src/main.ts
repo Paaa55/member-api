@@ -56,6 +56,7 @@ async function bootstrap() {
     .addTag('Admin - Promotions', 'WMS Admin promotion management')
     .addTag('Admin - Coupons', 'WMS Admin coupon management')
     .addTag('Admin - Mission Displays', 'WMS Admin POS mission display overlays')
+    .addTag('Admin - Rewards', 'WMS Admin point-redemption reward displays')
     .addTag('Admin - Media', 'WMS Admin image upload to Vercel Blob')
     .addBearerAuth(
       {

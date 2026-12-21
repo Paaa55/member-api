@@ -10,13 +10,14 @@ import { join } from 'node:path';
 import { AuditLogService } from '../admin-auth/audit-log.service.js';
 import type { StaffActor } from '../admin-auth/staff-auth.types.js';
 
-export type MediaFolder = 'banners' | 'promotions' | 'coupons' | 'missions';
+export type MediaFolder = 'banners' | 'promotions' | 'coupons' | 'missions' | 'rewards';
 
 const ALLOWED_FOLDERS = new Set<MediaFolder>([
   'banners',
   'promotions',
   'coupons',
   'missions',
+  'rewards',
 ]);
 
 const MIME_TO_EXT: Record<string, string> = {

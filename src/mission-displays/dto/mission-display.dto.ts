@@ -28,6 +28,26 @@ export class UpsertMissionDisplayDto {
   @MaxLength(80)
   rewardLabel!: string;
 
+  @ApiPropertyOptional({ example: 5, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  targetCount?: number;
+
+  @ApiPropertyOptional({ example: 'ชิ้น', default: 'ชิ้น' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  unitLabel?: string;
+
+  @ApiPropertyOptional({ example: 0, default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  demoCurrent?: number;
+
   @ApiPropertyOptional({
     enum: MissionDisplayCategory,
     default: MissionDisplayCategory.SHOPPING,

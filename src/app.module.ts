@@ -11,6 +11,7 @@ import { CmsBannersModule } from './cms-banners/cms-banners.module.js';
 import { CmsPromotionsModule } from './cms-promotions/cms-promotions.module.js';
 import { CouponsModule } from './coupons/coupons.module.js';
 import { MissionDisplaysModule } from './mission-displays/mission-displays.module.js';
+import { RewardDisplaysModule } from './reward-displays/reward-displays.module.js';
 import { MediaModule } from './media/media.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -25,6 +26,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CmsPromotionsModule,
     CouponsModule,
     MissionDisplaysModule,
+    RewardDisplaysModule,
     MediaModule,
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
