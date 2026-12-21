@@ -2,11 +2,19 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'node:path';
 
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  if (process.env.STORAGE_DRIVER?.trim().toLowerCase() === 'local') {
+    app.useStaticAssets(join(process.cwd(), 'uploads'), {
+      prefix: '/uploads/',
+    });
+  }
 
   const extraOrigins = (process.env.CORS_ALLOWED_ORIGINS ?? '')
     .split(',')
@@ -48,6 +56,7 @@ async function bootstrap() {
     .addTag('Admin - Promotions', 'WMS Admin promotion management')
     .addTag('Admin - Coupons', 'WMS Admin coupon management')
     .addTag('Admin - Mission Displays', 'WMS Admin POS mission display overlays')
+    .addTag('Admin - Media', 'WMS Admin image upload to Vercel Blob')
     .addBearerAuth(
       {
         type: 'http',
