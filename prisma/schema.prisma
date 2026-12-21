@@ -85,6 +85,21 @@ enum MissionDisplayCategory {
   INVITE
 }
 
+enum RetailBlockSection {
+  TICKER
+  WEEKLY_CAMPAIGN
+  DAILY_DEALS
+  HOT_DROP
+  MEMBER_CLUB
+  ACTIVITY_SLIDE
+}
+
+enum CmsNewsCategory {
+  ANNOUNCEMENT
+  ACTIVITY
+  COMMUNITY
+}
+
 model CmsBanner {
   id              String        @id @default(uuid()) @db.Uuid
   title           String
@@ -202,6 +217,50 @@ model MemberRewardDisplay {
 
   @@index([isActive, sortOrder])
   @@map("member_reward_displays")
+}
+
+model CmsRetailBlock {
+  id        String             @id @default(uuid()) @db.Uuid
+  section   RetailBlockSection
+  placement String             @default("DEFAULT")
+  badge     String?
+  title     String
+  subtitle  String?
+  imageUrl  String?            @map("image_url")
+  linkUrl   String?            @map("link_url")
+  sortOrder Int                @default(0) @map("sort_order")
+  startAt   DateTime?          @map("start_at")
+  endAt     DateTime?          @map("end_at")
+  isActive  Boolean            @default(true) @map("is_active")
+  createdBy String?            @map("created_by")
+  updatedBy String?            @map("updated_by")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+
+  @@index([section, placement, isActive, sortOrder])
+  @@map("cms_retail_blocks")
+}
+
+model CmsNews {
+  id            String          @id @default(uuid()) @db.Uuid
+  slug          String          @unique
+  title         String
+  summary       String
+  content       String?
+  category      CmsNewsCategory @default(ANNOUNCEMENT)
+  imageUrl      String          @map("image_url")
+  readTimeLabel String?         @default("อ่าน 2 นาที") @map("read_time_label")
+  publishedAt   DateTime        @default(now()) @map("published_at")
+  isFeatured    Boolean         @default(false) @map("is_featured")
+  sortOrder     Int             @default(0) @map("sort_order")
+  isActive      Boolean         @default(true) @map("is_active")
+  createdBy     String?         @map("created_by")
+  updatedBy     String?         @map("updated_by")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  @@index([category, isActive, isFeatured, publishedAt])
+  @@map("cms_news")
 }
 
 model AdminAuditLog {

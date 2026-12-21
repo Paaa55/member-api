@@ -34,7 +34,7 @@ export class MediaController {
   @ApiQuery({
     name: 'folder',
     required: false,
-    enum: ['banners', 'promotions', 'coupons', 'missions', 'rewards'],
+    enum: ['banners', 'promotions', 'coupons', 'missions', 'rewards', 'retail', 'news'],
   })
   @ApiBody({
     schema: {

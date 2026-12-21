@@ -10,7 +10,14 @@ import { join } from 'node:path';
 import { AuditLogService } from '../admin-auth/audit-log.service.js';
 import type { StaffActor } from '../admin-auth/staff-auth.types.js';
 
-export type MediaFolder = 'banners' | 'promotions' | 'coupons' | 'missions' | 'rewards';
+export type MediaFolder =
+  | 'banners'
+  | 'promotions'
+  | 'coupons'
+  | 'missions'
+  | 'rewards'
+  | 'retail'
+  | 'news';
 
 const ALLOWED_FOLDERS = new Set<MediaFolder>([
   'banners',
@@ -18,6 +25,8 @@ const ALLOWED_FOLDERS = new Set<MediaFolder>([
   'coupons',
   'missions',
   'rewards',
+  'retail',
+  'news',
 ]);
 
 const MIME_TO_EXT: Record<string, string> = {
