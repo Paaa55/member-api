@@ -15,10 +15,11 @@ import {
 import { CmsChannel } from '../../generated/prisma/client.js';
 
 export class CreatePromotionDto {
-  @ApiProperty({ example: 'mid-month-mega-deal-dec-2026' })
+  @ApiPropertyOptional({ example: 'mid-month-mega-deal-dec-2026' })
+  @IsOptional()
   @IsString()
   @MaxLength(160)
-  slug!: string;
+  slug?: string;
 
   @ApiProperty({ example: 'ลดแรงกลางเดือน ของใช้ในบ้านเริ่ม 20 บาท' })
   @IsString()

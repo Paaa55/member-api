@@ -105,14 +105,42 @@ export class CmsPromotionsService {
     }
   }
 
-  async create(dto: CreatePromotionDto, staff?: StaffActor) {
-    const normalizedSlug = dto.slug.trim().toLowerCase();
-    const existingSlug = await this.prisma.cmsPromotion.findUnique({
-      where: { slug: normalizedSlug },
-    });
-    if (existingSlug) {
-      throw new ConflictException('Promotion slug already exists');
+  private async resolveUniqueSlug(rawSlug?: string, title?: string): Promise<string> {
+    const explicit = rawSlug?.trim().toLowerCase();
+    if (explicit) {
+      const existingSlug = await this.prisma.cmsPromotion.findUnique({
+        where: { slug: explicit },
+      });
+      if (existingSlug) {
+        throw new ConflictException('Promotion slug already exists');
+      }
+      return explicit;
     }
+
+    const asciiPart = (title ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40);
+    const now = new Date();
+    const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+    const base = asciiPart ? `${asciiPart}-${ymd}` : `promo-${ymd}`;
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const suffix = Math.random().toString(36).slice(2, 6);
+      const candidate = `${base}-${suffix}`;
+      const exists = await this.prisma.cmsPromotion.findUnique({
+        where: { slug: candidate },
+        select: { id: true },
+      });
+      if (!exists) return candidate;
+    }
+
+    return `${base}-${Date.now().toString(36)}`;
+  }
+
+  async create(dto: CreatePromotionDto, staff?: StaffActor) {
+    const normalizedSlug = await this.resolveUniqueSlug(dto.slug, dto.title);
 
     const sortOrder = dto.sortOrder ?? 0;
     await this.assertUniqueSortOrder(sortOrder);
