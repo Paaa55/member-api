@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { RetailBlockSection } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditLogService } from '../admin-auth/audit-log.service.js';
@@ -79,7 +83,32 @@ export class CmsRetailBlocksService {
     return block;
   }
 
+  private async assertUniqueSortOrder(
+    section: RetailBlockSection,
+    placement: string,
+    sortOrder: number,
+    excludeId?: string,
+  ) {
+    const conflict = await this.prisma.cmsRetailBlock.findFirst({
+      where: {
+        section,
+        placement,
+        sortOrder,
+        ...(excludeId && { id: { not: excludeId } }),
+      },
+      select: { id: true, title: true },
+    });
+    if (conflict) {
+      throw new ConflictException(
+        `ลำดับการเรียง ${sortOrder} ซ้ำกับรายการ "${conflict.title}" ในโซนนี้ กรุณาเลือกเลขลำดับอื่น`,
+      );
+    }
+  }
+
   async create(dto: CreateCmsRetailBlockDto, staff?: StaffActor) {
+    const normalizedPlacement = dto.placement?.trim().toUpperCase() || 'DEFAULT';
+    const sortOrder = dto.sortOrder ?? 0;
+    await this.assertUniqueSortOrder(dto.section, normalizedPlacement, sortOrder);
     const actorName = staff?.name ?? staff?.username ?? null;
     const created = await this.prisma.cmsRetailBlock.create({
       data: {
@@ -112,6 +141,22 @@ export class CmsRetailBlocksService {
 
   async update(id: string, dto: UpdateCmsRetailBlockDto, staff?: StaffActor) {
     const existing = await this.findOne(id);
+    if (
+      dto.sortOrder !== undefined ||
+      dto.section !== undefined ||
+      dto.placement !== undefined
+    ) {
+      const nextPlacement =
+        dto.placement !== undefined
+          ? dto.placement.trim().toUpperCase() || 'DEFAULT'
+          : existing.placement;
+      await this.assertUniqueSortOrder(
+        dto.section ?? existing.section,
+        nextPlacement,
+        dto.sortOrder ?? existing.sortOrder,
+        id,
+      );
+    }
     const actorName = staff?.name ?? staff?.username ?? null;
 
     const updated = await this.prisma.cmsRetailBlock.update({

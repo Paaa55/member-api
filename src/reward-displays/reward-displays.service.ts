@@ -81,6 +81,21 @@ export class RewardDisplaysService {
     return reward;
   }
 
+  private async assertUniqueSortOrder(sortOrder: number, excludeId?: string) {
+    const conflict = await this.prisma.memberRewardDisplay.findFirst({
+      where: {
+        sortOrder,
+        ...(excludeId && { id: { not: excludeId } }),
+      },
+      select: { id: true, title: true },
+    });
+    if (conflict) {
+      throw new ConflictException(
+        `ลำดับการเรียง ${sortOrder} ซ้ำกับของรางวัล "${conflict.title}" กรุณาเลือกเลขลำดับอื่น`,
+      );
+    }
+  }
+
   async create(dto: CreateRewardDisplayDto, staff?: StaffActor) {
     const normalizedCode = dto.posItemCode.trim();
     const existing = await this.prisma.memberRewardDisplay.findUnique({
@@ -89,6 +104,9 @@ export class RewardDisplaysService {
     if (existing) {
       throw new ConflictException('POS item / reward code already exists');
     }
+
+    const sortOrder = dto.sortOrder ?? 0;
+    await this.assertUniqueSortOrder(sortOrder);
 
     const actorName = staff?.name ?? staff?.username ?? null;
     const created = await this.prisma.memberRewardDisplay.create({
@@ -132,6 +150,10 @@ export class RewardDisplaysService {
       if (conflict) {
         throw new ConflictException('POS item / reward code already exists');
       }
+    }
+
+    if (dto.sortOrder !== undefined) {
+      await this.assertUniqueSortOrder(dto.sortOrder, id);
     }
 
     const actorName = staff?.name ?? staff?.username ?? null;

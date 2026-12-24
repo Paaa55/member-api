@@ -95,12 +95,30 @@ export class CmsNewsService {
     return item;
   }
 
+  private async assertUniqueSortOrder(sortOrder: number, excludeId?: string) {
+    const conflict = await this.prisma.cmsNews.findFirst({
+      where: {
+        sortOrder,
+        ...(excludeId && { id: { not: excludeId } }),
+      },
+      select: { id: true, title: true },
+    });
+    if (conflict) {
+      throw new ConflictException(
+        `ลำดับการเรียง ${sortOrder} ซ้ำกับข่าว "${conflict.title}" กรุณาเลือกเลขลำดับอื่น`,
+      );
+    }
+  }
+
   async create(dto: CreateCmsNewsDto, staff?: StaffActor) {
     let slug = slugifyNews(dto.slug?.trim() || dto.title);
     const existingSlug = await this.prisma.cmsNews.findUnique({ where: { slug } });
     if (existingSlug) {
       slug = `${slug}-${Date.now().toString().slice(-4)}`;
     }
+
+    const sortOrder = dto.sortOrder ?? 0;
+    await this.assertUniqueSortOrder(sortOrder);
 
     const actorName = staff?.name ?? staff?.username ?? null;
     const created = await this.prisma.cmsNews.create({
@@ -143,6 +161,10 @@ export class CmsNewsService {
       if (conflict) {
         throw new ConflictException('News slug already exists');
       }
+    }
+
+    if (dto.sortOrder !== undefined) {
+      await this.assertUniqueSortOrder(dto.sortOrder, id);
     }
 
     const actorName = staff?.name ?? staff?.username ?? null;

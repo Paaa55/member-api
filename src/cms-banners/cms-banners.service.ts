@@ -1,5 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { CmsChannel } from '../generated/prisma/client.js';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { CmsBannerSlot, CmsChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditLogService } from '../admin-auth/audit-log.service.js';
 import type { StaffActor } from '../admin-auth/staff-auth.types.js';
@@ -85,14 +89,37 @@ export class CmsBannersService {
     return banner;
   }
 
+  private async assertUniqueSortOrder(
+    slot: CmsBannerSlot,
+    sortOrder: number,
+    excludeId?: string,
+  ) {
+    const conflict = await this.prisma.cmsBanner.findFirst({
+      where: {
+        slot,
+        sortOrder,
+        ...(excludeId && { id: { not: excludeId } }),
+      },
+      select: { id: true, title: true },
+    });
+    if (conflict) {
+      throw new ConflictException(
+        `ลำดับการเรียง ${sortOrder} ซ้ำกับแบนเนอร์ "${conflict.title}" กรุณาเลือกเลขลำดับอื่น`,
+      );
+    }
+  }
+
   async create(dto: CreateBannerDto, staff?: StaffActor) {
+    const slot = dto.slot ?? CmsBannerSlot.HERO;
+    const sortOrder = dto.sortOrder ?? 0;
+    await this.assertUniqueSortOrder(slot, sortOrder);
     const actorName = staff?.name ?? staff?.username ?? null;
     const created = await this.prisma.cmsBanner.create({
       data: {
         title: dto.title.trim(),
         subtitle: dto.subtitle?.trim() || null,
         channel: dto.channel ?? CmsChannel.BOTH,
-        slot: dto.slot,
+        slot,
         desktopImageUrl: dto.desktopImageUrl.trim(),
         mobileImageUrl: dto.mobileImageUrl?.trim() || null,
         linkUrl: dto.linkUrl?.trim() || null,
@@ -118,6 +145,13 @@ export class CmsBannersService {
 
   async update(id: string, dto: UpdateBannerDto, staff?: StaffActor) {
     const existing = await this.findOne(id);
+    if (dto.sortOrder !== undefined || dto.slot !== undefined) {
+      await this.assertUniqueSortOrder(
+        dto.slot ?? existing.slot,
+        dto.sortOrder ?? existing.sortOrder,
+        id,
+      );
+    }
     const actorName = staff?.name ?? staff?.username ?? null;
 
     const updated = await this.prisma.cmsBanner.update({

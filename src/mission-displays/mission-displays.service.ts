@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { MissionDisplayCategory } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditLogService } from '../admin-auth/audit-log.service.js';
@@ -33,6 +37,19 @@ export class MissionDisplaysService {
     const existing = await this.prisma.memberMissionDisplay.findUnique({
       where: { posMissionId },
     });
+    const sortOrder = dto.sortOrder ?? existing?.sortOrder ?? 0;
+    const sortConflict = await this.prisma.memberMissionDisplay.findFirst({
+      where: {
+        sortOrder,
+        posMissionId: { not: posMissionId },
+      },
+      select: { posMissionId: true, displayTitle: true },
+    });
+    if (sortConflict) {
+      throw new ConflictException(
+        `ลำดับการเรียง ${sortOrder} ซ้ำกับภารกิจ "${sortConflict.displayTitle}" (POS #${sortConflict.posMissionId}) กรุณาเลือกเลขลำดับอื่น`,
+      );
+    }
     const actorName = staff?.name ?? staff?.username ?? null;
 
     const record = await this.prisma.memberMissionDisplay.upsert({

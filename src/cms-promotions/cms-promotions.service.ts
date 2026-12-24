@@ -90,6 +90,21 @@ export class CmsPromotionsService {
     return promotion;
   }
 
+  private async assertUniqueSortOrder(sortOrder: number, excludeId?: string) {
+    const conflict = await this.prisma.cmsPromotion.findFirst({
+      where: {
+        sortOrder,
+        ...(excludeId && { id: { not: excludeId } }),
+      },
+      select: { id: true, title: true },
+    });
+    if (conflict) {
+      throw new ConflictException(
+        `ลำดับการเรียง ${sortOrder} ซ้ำกับโปรโมชั่น "${conflict.title}" กรุณาเลือกเลขลำดับอื่น`,
+      );
+    }
+  }
+
   async create(dto: CreatePromotionDto, staff?: StaffActor) {
     const normalizedSlug = dto.slug.trim().toLowerCase();
     const existingSlug = await this.prisma.cmsPromotion.findUnique({
@@ -98,6 +113,9 @@ export class CmsPromotionsService {
     if (existingSlug) {
       throw new ConflictException('Promotion slug already exists');
     }
+
+    const sortOrder = dto.sortOrder ?? 0;
+    await this.assertUniqueSortOrder(sortOrder);
 
     const actorName = staff?.name ?? staff?.username ?? null;
     const created = await this.prisma.cmsPromotion.create({
@@ -142,6 +160,10 @@ export class CmsPromotionsService {
       if (conflict) {
         throw new ConflictException('Promotion slug already exists');
       }
+    }
+
+    if (dto.sortOrder !== undefined) {
+      await this.assertUniqueSortOrder(dto.sortOrder, id);
     }
 
     const actorName = staff?.name ?? staff?.username ?? null;
